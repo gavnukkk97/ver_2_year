@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -66,5 +68,7 @@ def generate_synthetic_history(
 
 def save_synthetic_csv(path: str, **kwargs) -> pd.DataFrame:
     df = generate_synthetic_history(**kwargs)
-    df.to_csv(path, index=False)
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out, index=False)
     return df

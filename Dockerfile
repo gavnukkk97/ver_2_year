@@ -7,8 +7,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/ ./app/
 COPY scripts/ ./scripts/
+COPY data/.gitkeep ./data/
+COPY models/.gitkeep ./models/
 
-RUN python scripts/train.py
+RUN mkdir -p data models && python scripts/train.py
 
 ENV PORT=8000
 EXPOSE 8000

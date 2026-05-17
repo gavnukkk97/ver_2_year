@@ -16,6 +16,9 @@ DATA_PATH = ROOT / "data" / "synthetic.csv"
 
 
 def main() -> None:
+    DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+    DEFAULT_MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+
     print("Generating synthetic data...")
     df = save_synthetic_csv(str(DATA_PATH), n_weeks=52, seed=42)
     print(f"  Saved {len(df)} rows -> {DATA_PATH}")
