@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marketing Intelligence</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #151c27;
+      --surface2: #1c2636;
+      --border: #2a3749;
+      --text: #eef2f7;
+      --muted: #8fa3bf;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    .container { max-width: 1000px; margin: 0 auto; padding: 1.75rem 1.25rem 3rem; }
+    header { margin-bottom: 1.5rem; }
+    h1 { font-size: 1.6rem; font-weight: 600; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 0.35rem; }
+
+    .tabs {
+      display: flex;
+      gap: 0.35rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 0.65rem 1rem;
+      font-size: 0.88rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1.25rem;
+    }
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; }
+
+    .upload-block { margin-bottom: 1rem; }
+    .upload-zone {
+      display: block;
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 1.75rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      background: var(--surface2);
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+      z-index: 1;
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.07);
+    }
+    .upload-zone p { margin: 0.25rem 0; }
+    .format-hint { font-size: 0.82rem; color: var(--muted); margin-top: 0.5rem; }
+    code { background: var(--bg); padding: 0.12rem 0.35rem; border-radius: 4px; font-size: 0.78rem; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.15rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--surface2); }
+
+    .status { margin-top: 0.75rem; font-size: 0.88rem; min-height: 1.25rem; }
+    .status.error { color: #f87171; }
+    .status.ok { color: var(--success); }
+
+    .insights-box {
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1rem;
+    }
+    .insights-box h3 { font-size: 0.9rem; margin-bottom: 0.6rem; color: var(--accent); }
+    .insights-box ul { padding-left: 1.2rem; color: var(--text); font-size: 0.88rem; }
+    .insights-box li { margin-bottom: 0.4rem; }
+
+    .warning {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: var(--warn);
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+    }
+    .results { display: none; }
+    .results.visible { display: block; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+    .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .stat-value { font-size: 1.15rem; font-weight: 600; margin-top: 0.15rem; }
+
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    @media (max-width: 700px) { .charts { grid-template-columns: 1fr; } }
+    .chart-wrap { position: relative; height: 250px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 0.55rem 0.65rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; font-size: 0.8rem; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .select-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 1rem; }
+    select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      min-width: 200px;
+    }
+    .market-note { color: var(--muted); font-size: 0.88rem; margin-bottom: 1rem; }
+
+    .ab-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 0.85rem;
+      background: var(--surface2);
+    }
+    .ab-card h4 { font-size: 0.95rem; margin-bottom: 0.35rem; }
+    .ab-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.6rem; }
+    .ab-variants { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin: 0.5rem 0; }
+    @media (max-width: 600px) { .ab-variants { grid-template-columns: 1fr; } }
+    .variant {
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 0.55rem 0.65rem;
+      font-size: 0.82rem;
+    }
+    .variant strong { color: var(--accent); font-size: 0.75rem; }
+    .ab-avoid { font-size: 0.82rem; color: #f87171; margin-top: 0.4rem; }
+
+    .spinner {
+      display: inline-block;
+      width: 0.95rem; height: 0.95rem;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+      vertical-align: middle;
+      margin-right: 0.4rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden-input { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Marketing Intelligence</h1>
+      <p class="subtitle">Сплит бюджета, аналитика рынка и рекомендации по A/B-тестам коммуникаций</p>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="split" role="tab">Сплит бюджета</button>
+      <button class="tab" data-tab="competitors" role="tab">Конкуренты</button>
+      <button class="tab" data-tab="abtests" role="tab">A/B тесты</button>
+    </nav>
+
+    <!-- TAB 1: Budget split -->
+    <section class="panel active" id="panel-split" role="tabpanel">
+      <div class="card">
+        <h2>Загрузка истории кампаний</h2>
+        <div class="upload-block">
+          <div class="upload-zone" id="dropZoneSplit" tabindex="0">
+            <p><strong>Перетащите CSV</strong> или нажмите для выбора</p>
+            <p class="format-hint">Колонки: <code>date</code> <code>channel</code> <code>audience</code> <code>spend</code></p>
+          </div>
+          <input type="file" class="hidden-input" id="fileInputSplit" accept=".csv" />
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="submitSplit" disabled>Рассчитать сплит</button>
+          <a class="btn btn-outline" href="/api/sample-csv">Скачать пример CSV</a>
+        </div>
+        <div class="status" id="statusSplit"></div>
+      </div>
+
+      <div class="results card" id="resultsSplit">
+        <div id="warningBox" class="warning" style="display:none"></div>
+        <div class="insights-box" id="insightsBox" style="display:none">
+          <h3>На что обратить внимание</h3>
+          <ul id="insightsList"></ul>
+        </div>
+        <div class="summary">
+          <div><div class="stat-label">След. период</div><div class="stat-value" id="nextPeriod">—</div></div>
+          <div><div class="stat-label">Бюджет</div><div class="stat-value" id="totalBudget">—</div></div>
+          <div><div class="stat-label">Метод</div><div class="stat-value" id="method" style="font-size:0.8rem">—</div></div>
+        </div>
+        <div class="charts">
+          <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+        </div>
+        <table>
+          <thead><tr><th>Канал</th><th class="num">Доля</th><th class="num">Бюджет</th><th class="num">Ожид. аудитория</th></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: Competitors -->
+    <section class="panel" id="panel-competitors" role="tabpanel">
+      <div class="card">
+        <h2>Аналитика рынка по сегменту</h2>
+        <div class="select-row">
+          <select id="segmentSelect"><option value="">Загрузка...</option></select>
+          <button type="button" class="btn" id="loadCompetitors">Показать</button>
+        </div>
+        <p class="market-note" id="marketNote"></p>
+        <div class="summary" id="marketSummary" style="display:none">
+          <div><div class="stat-label">Ср. трафик</div><div class="stat-value" id="avgTraffic">—</div></div>
+          <div><div class="stat-label">Ср. маркетинг</div><div class="stat-value" id="avgMarketing">—</div></div>
+        </div>
+        <div class="status" id="statusCompetitors"></div>
+      </div>
+      <div class="card results visible" id="competitorResults" style="display:none">
+        <div class="chart-wrap" style="height:280px"><canvas id="competitorChart"></canvas></div>
+        <table style="margin-top:1rem">
+          <thead>
+            <tr>
+              <th>Компания</th>
+              <th class="num">Трафик, млн</th>
+              <th class="num">Маркетинг, млн ₽</th>
+              <th class="num">Контекст</th>
+              <th class="num">Social</th>
+              <th class="num">Блогеры</th>
+            </tr>
+          </thead>
+          <tbody id="competitorTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: A/B tests -->
+    <section class="panel" id="panel-abtests" role="tabpanel">
+      <div class="card">
+        <h2>База пользователей для CRM-тестов</h2>
+        <div class="upload-block">
+          <div class="upload-zone" id="dropZoneAb" tabindex="0">
+            <p><strong>Перетащите CSV</strong> или нажмите для выбора</p>
+            <p class="format-hint">Колонки: <code>user_id</code> <code>last_purchase_date</code> <code>avg_check</code> <code>frequency</code></p>
+          </div>
+          <input type="file" class="hidden-input" id="fileInputAb" accept=".csv" />
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="submitAb" disabled>Получить рекомендации</button>
+          <a class="btn btn-outline" href="/api/sample-users-csv">Скачать пример CSV</a>
+        </div>
+        <div class="status" id="statusAb"></div>
+      </div>
+      <div class="results card" id="resultsAb">
+        <div class="insights-box" id="abInsightsBox" style="display:none">
+          <h3>Ключевые выводы</h3>
+          <ul id="abInsightsList"></ul>
+        </div>
+        <div id="abRecommendations"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const COLORS = ["#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#06b6d4"];
+    const chartDefaults = {
+      plugins: { legend: { labels: { color: "#8fa3bf" } } },
+      scales: {
+        x: { ticks: { color: "#8fa3bf" }, grid: { color: "#2a3749" } },
+        y: { ticks: { color: "#8fa3bf" }, grid: { color: "#2a3749" } },
+      },
+    };
+
+    let pieChart = null, barChart = null, competitorChart = null;
+    let fileSplit = null, fileAb = null;
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById("panel-" + tab.dataset.tab).classList.add("active");
+      });
+    });
+
+    function formatMoney(n) {
+      return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(n) + " ₽";
+    }
+
+    function setupUpload(dropId, inputId, onFile) {
+      const zone = document.getElementById(dropId);
+      const input = document.getElementById(inputId);
+      zone.addEventListener("click", (e) => {
+        e.preventDefault();
+        input.click();
+      });
+      zone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); }
+      });
+      input.addEventListener("change", () => onFile(input.files[0] || null));
+      ["dragenter", "dragover"].forEach((ev) => {
+        zone.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.add("dragover"); });
+      });
+      ["dragleave", "drop"].forEach((ev) => {
+        zone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.remove("dragover");
+          if (ev === "drop" && e.dataTransfer.files.length) onFile(e.dataTransfer.files[0]);
+        });
+      });
+    }
+
+    // --- Split tab ---
+    const submitSplit = document.getElementById("submitSplit");
+    const statusSplit = document.getElementById("statusSplit");
+    const resultsSplit = document.getElementById("resultsSplit");
+
+    setupUpload("dropZoneSplit", "fileInputSplit", (file) => {
+      fileSplit = file;
+      submitSplit.disabled = !file;
+      statusSplit.textContent = file ? `Выбран: ${file.name}` : "";
+      statusSplit.className = "status";
+    });
+
+    submitSplit.addEventListener("click", async () => {
+      if (!fileSplit) return;
+      statusSplit.innerHTML = '<span class="spinner"></span>Считаем сплит...';
+      statusSplit.className = "status";
+      submitSplit.disabled = true;
+      resultsSplit.classList.remove("visible");
+
+      const form = new FormData();
+      form.append("file", fileSplit);
+      try {
+        const res = await fetch("/api/predict", { method: "POST", body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Ошибка сервера");
+        renderSplit(data);
+        statusSplit.textContent = "Готово";
+        statusSplit.className = "status ok";
+      } catch (err) {
+        statusSplit.textContent = err.message;
+        statusSplit.className = "status error";
+      } finally {
+        submitSplit.disabled = !fileSplit;
+      }
+    });
+
+    function renderSplit(data) {
+      resultsSplit.classList.add("visible");
+      const warn = document.getElementById("warningBox");
+      warn.style.display = data.warning ? "block" : "none";
+      warn.textContent = data.warning || "";
+
+      const ibox = document.getElementById("insightsBox");
+      const ilist = document.getElementById("insightsList");
+      if (data.insights && data.insights.length) {
+        ibox.style.display = "block";
+        ilist.innerHTML = data.insights.map((i) => `<li>${i}</li>`).join("");
+      } else {
+        ibox.style.display = "none";
+      }
+
+      document.getElementById("nextPeriod").textContent = data.next_period;
+      document.getElementById("totalBudget").textContent = formatMoney(data.total_budget);
+      document.getElementById("method").textContent = data.method;
+
+      document.getElementById("tableBody").innerHTML = data.split.map((s) => `
+        <tr>
+          <td>${s.channel}</td>
+          <td class="num">${(s.share * 100).toFixed(1)}%</td>
+          <td class="num">${formatMoney(s.budget)}</td>
+          <td class="num">${new Intl.NumberFormat("ru-RU").format(s.expected_audience)}</td>
+        </tr>
+      `).join("");
+
+      const labels = data.split.map((s) => s.channel);
+      if (pieChart) pieChart.destroy();
+      if (barChart) barChart.destroy();
+      pieChart = new Chart(document.getElementById("pieChart"), {
+        type: "doughnut",
+        data: { labels, datasets: [{ data: data.split.map((s) => s.share * 100), backgroundColor: COLORS }] },
+        options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, title: { display: true, text: "Доли бюджета, %", color: "#eef2f7" } } },
+      });
+      barChart = new Chart(document.getElementById("barChart"), {
+        type: "bar",
+        data: { labels, datasets: [{ data: data.split.map((s) => s.budget), backgroundColor: COLORS }] },
+        options: { ...chartDefaults, plugins: { title: { display: true, text: "Бюджет по каналам", color: "#eef2f7" }, legend: { display: false } } },
+      });
+    }
+
+    // --- Competitors tab ---
+    const segmentSelect = document.getElementById("segmentSelect");
+    const statusCompetitors = document.getElementById("statusCompetitors");
+
+    async function loadSegments() {
+      const res = await fetch("/api/segments");
+      const segments = await res.json();
+      segmentSelect.innerHTML = segments.map((s) => `<option value="${s.id}">${s.label}</option>`).join("");
+      loadCompetitorData();
+    }
+
+    async function loadCompetitorData() {
+      const id = segmentSelect.value;
+      if (!id) return;
+      statusCompetitors.innerHTML = '<span class="spinner"></span>Загрузка...';
+      try {
+        const res = await fetch(`/api/competitors/${id}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Ошибка");
+        renderCompetitors(data);
+        statusCompetitors.textContent = "";
+      } catch (e) {
+        statusCompetitors.textContent = e.message;
+        statusCompetitors.className = "status error";
+      }
+    }
+
+    document.getElementById("loadCompetitors").addEventListener("click", loadCompetitorData);
+    segmentSelect.addEventListener("change", loadCompetitorData);
+
+    function renderCompetitors(data) {
+      document.getElementById("marketNote").textContent = data.market_note;
+      document.getElementById("marketSummary").style.display = "grid";
+      document.getElementById("avgTraffic").textContent = data.market_avg_traffic_m + " млн";
+      document.getElementById("avgMarketing").textContent = data.market_avg_marketing_m + " млн ₽";
+      document.getElementById("competitorResults").style.display = "block";
+
+      document.getElementById("competitorTable").innerHTML = data.competitors.map((c) => `
+        <tr>
+          <td>${c.name}</td>
+          <td class="num">${c.traffic_m}</td>
+          <td class="num">${c.marketing_spend_m}</td>
+          <td class="num">${c.channel_mix.context}%</td>
+          <td class="num">${c.channel_mix.social}%</td>
+          <td class="num">${c.channel_mix.influencers}%</td>
+        </tr>
+      `).join("");
+
+      const labels = data.competitors.map((c) => c.name);
+      const spend = data.competitors.map((c) => c.marketing_spend_m);
+      const traffic = data.competitors.map((c) => c.traffic_m);
+      if (competitorChart) competitorChart.destroy();
+      competitorChart = new Chart(document.getElementById("competitorChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Маркетинг, млн ₽", data: spend, backgroundColor: COLORS[0] },
+            { label: "Трафик, млн", data: traffic, backgroundColor: COLORS[1] },
+          ],
+        },
+        options: {
+          ...chartDefaults,
+          plugins: { ...chartDefaults.plugins, title: { display: true, text: data.segment_label + " — бюджет и трафик", color: "#eef2f7" } },
+        },
+      });
+    }
+
+    // --- A/B tab ---
+    const submitAb = document.getElementById("submitAb");
+    const statusAb = document.getElementById("statusAb");
+    const resultsAb = document.getElementById("resultsAb");
+
+    setupUpload("dropZoneAb", "fileInputAb", (file) => {
+      fileAb = file;
+      submitAb.disabled = !file;
+      statusAb.textContent = file ? `Выбран: ${file.name}` : "";
+      statusAb.className = "status";
+    });
+
+    submitAb.addEventListener("click", async () => {
+      if (!fileAb) return;
+      statusAb.innerHTML = '<span class="spinner"></span>Анализируем базу...';
+      submitAb.disabled = true;
+      resultsAb.classList.remove("visible");
+
+      const form = new FormData();
+      form.append("file", fileAb);
+      try {
+        const res = await fetch("/api/ab-recommendations", { method: "POST", body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Ошибка");
+        renderAb(data);
+        statusAb.textContent = `Проанализировано ${data.total_users} пользователей`;
+        statusAb.className = "status ok";
+      } catch (err) {
+        statusAb.textContent = err.message;
+        statusAb.className = "status error";
+      } finally {
+        submitAb.disabled = !fileAb;
+      }
+    });
+
+    function renderAb(data) {
+      resultsAb.classList.add("visible");
+      const ibox = document.getElementById("abInsightsBox");
+      const ilist = document.getElementById("abInsightsList");
+      if (data.insights && data.insights.length) {
+        ibox.style.display = "block";
+        ilist.innerHTML = data.insights.map((i) => `<li>${i}</li>`).join("");
+      } else {
+        ibox.style.display = "none";
+      }
+
+      document.getElementById("abRecommendations").innerHTML = data.recommendations.map((r) => `
+        <div class="ab-card">
+          <h4>${r.test_name}</h4>
+          <p class="ab-meta">${r.segment_label} · ${r.users_count} польз. (${(r.share * 100).toFixed(1)}%)</p>
+          <p style="font-size:0.86rem;margin-bottom:0.5rem">${r.rationale}</p>
+          <div class="ab-variants">
+            <div class="variant"><strong>A</strong><br>${r.variant_a}</div>
+            <div class="variant"><strong>B</strong><br>${r.variant_b}</div>
+          </div>
+          <p class="ab-avoid">⚠ ${r.avoid}</p>
+        </div>
+      `).join("");
+    }
+
+    loadSegments();
+  </script>
+</body>
+</html>

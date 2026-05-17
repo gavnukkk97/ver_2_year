@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+venv/
+models/*.pkl
+!models/.gitkeep
+data/*.csv
+!data/.gitkeep
+.DS_Store
+*.egg-info/
+dist/
+build/
